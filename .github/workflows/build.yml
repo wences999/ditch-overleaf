@@ -1,0 +1,60 @@
+name: Build documents
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      documents:
+        description: "Documents to build (paper, thesis); empty = documents.txt"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: texlive/texlive:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python for the figures
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq python3-numpy python3-matplotlib > /dev/null
+
+      - name: Build
+        run: ./build.sh ${{ github.event.inputs.documents }}
+
+      - name: Keep the PDFs as a workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdfs
+          path: build/
+
+      - name: Publish release (fixed URL: releases/latest/download/<document>.pdf)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          make_latest: true
+          files: build/*.pdf
+
+      - name: Keep only the 5 newest releases
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const rel = await github.paginate(github.rest.repos.listReleases, {owner, repo});
+            rel.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            for (const r of rel.slice(5)) {
+              await github.rest.repos.deleteRelease({owner, repo, release_id: r.id});
+              await github.rest.git.deleteRef({owner, repo, ref: `tags/${r.tag_name}`}).catch(() => {});
+            }

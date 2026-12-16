@@ -1,0 +1,22 @@
+\section{Workflow}
+
+Only files written by a person are committed: the \LaTeX{} sources, the bibliography and the
+script that draws the figures. Everything that a machine can regenerate (figures, auxiliary files
+and the PDF itself) is excluded by \texttt{.gitignore}, because git stores differences and is
+efficient for text but not for binary files. On every push, a GitHub Action
+\begin{enumerate}
+  \item checks out the repository in a container with a full \TeX{} Live installation,
+  \item runs \texttt{make\_figures.py}, which produces figure~\ref{fig:example},
+  \item compiles the paper with \texttt{latexmk}, and
+  \item publishes the PDF as a GitHub Release, so that the address
+        \url{https://github.com/wences999/ditch-overleaf/releases/latest/download/paper.pdf}
+        always serves the latest version.
+\end{enumerate}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.7\linewidth]{fig_example}
+  \caption{Example figure, regenerated from its script at every build: the Townsend breakdown
+  law $V_b=Bpd/\ln[Apd/\ln(1+1/\gamma)]$ with $A=12$~cm$^{-1}$\,Torr$^{-1}$, $B=180$~V\,cm$^{-1}$\,Torr$^{-1}$ and $\gamma=0.1$.}
+  \label{fig:example}
+\end{figure}
