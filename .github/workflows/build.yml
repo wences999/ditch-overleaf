@@ -53,8 +53,8 @@ jobs:
           script: |
             const {owner, repo} = context.repo;
             const rel = await github.paginate(github.rest.repos.listReleases, {owner, repo});
-            rel.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-            for (const r of rel.slice(5)) {
+            rel.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));  // only automatic builds are pruned
+            for (const r of rel.filter(r => r.tag_name.startsWith('build-')).slice(5)) {
               await github.rest.repos.deleteRelease({owner, repo, release_id: r.id});
               await github.rest.git.deleteRef({owner, repo, ref: `tags/${r.tag_name}`}).catch(() => {});
             }
